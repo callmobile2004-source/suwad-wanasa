@@ -108,6 +108,8 @@ assert.ok(assistantCss.includes("width:58px!important")&&assistantCss.includes("
 assert.ok(typing.includes('const SELECTOR = [".typing-question", ".typing-answer"]')&&typing.includes("chars.length > 90"),"Typing effects must animate short question/answer text only");
 assert.ok(homeCss.includes("#homePage .hero")&&homeCss.includes("#homePage #startNow"),"Homepage must use the updated console layout");
 assert.ok(html.includes('id="startNow" data-nav-page="gamesPage"'),"Homepage start must open game catalogue");
+assert.ok(!/\$\("#startNow"\)\.onclick\s*=\s*\(\)\s*=>\s*startGame\("who"\)/.test(app),
+  "Homepage start must follow navigation to the game catalogue instead of bypassing it");
 assert.ok(!menu.includes('if(button.id==="startNow")'),"Homepage start must not launch a hard-coded game");
 const learning=read("game-learning.js"),learningCss=read("game-learning.css"),gameCss=read("styles.css"); 
 assert.ok(gameCss.includes(":not(#gameLearningOverlay)")&&gameCss.includes("body.modal-open>#gameLearningOverlay{pointer-events:auto!important"),"The game learning dialog must remain clickable above an open game"); 
