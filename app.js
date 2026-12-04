@@ -315,7 +315,7 @@ const soundButton=$("#soundToggle");
 if(soundButton){soundButton.textContent=soundOn?"♫":"♪";soundButton.setAttribute("aria-label",soundOn?"كتم المؤثرات الصوتية":"تشغيل المؤثرات الصوتية");soundButton.classList.toggle("sound-on",soundOn)}
 soundButton.onclick=()=>{soundOn=!soundOn;localStorage.setItem("sw_sound_enabled",String(soundOn));soundButton.textContent=soundOn?"♫":"♪";soundButton.setAttribute("aria-label",soundOn?"كتم المؤثرات الصوتية":"تشغيل المؤثرات الصوتية");soundButton.classList.toggle("sound-on",soundOn);toast(soundOn?"اشتغلت المؤثرات الصوتية 🔊":"تم كتم الصوت");if(soundOn)playTone(660,.12,"triangle")};
 document.addEventListener("pointerdown",()=>{if(soundOn)unlockWheelAudio()},{once:true,passive:true});
-$("#startNow").onclick=()=>startGame("who");$("#quickCreate").onclick=()=>requireName(()=>roomForm(false));$("#quickJoin").onclick=()=>requireName(()=>roomForm(true));$("#quickRandom").onclick=openWheel;
+$("#quickCreate").onclick=()=>requireName(()=>roomForm(false));$("#quickJoin").onclick=()=>requireName(()=>roomForm(true));$("#quickRandom").onclick=openWheel;
 document.querySelectorAll("[data-game]").forEach(b=>b.onclick=()=>startGame(b.dataset.game));
 document.querySelectorAll(".game-card").forEach(card=>{
  card.addEventListener("click",e=>{
