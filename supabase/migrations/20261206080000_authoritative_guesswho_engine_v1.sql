@@ -645,7 +645,7 @@ begin
     v_board := pg_catalog.jsonb_set(v_board, '{turnUserId}', to_jsonb(p_actor_id::text), true);
     v_board := pg_catalog.jsonb_set(v_board, '{lastDuplicate}', 'null'::jsonb, true);
     v_state := pg_catalog.jsonb_set(v_state, '{board}', v_board, true);
-    v_state := pg_catalog.jsonb_set(v_state, '{turn}', to_jsonb(1 - v_actor_index), true);
+    v_state := pg_catalog.jsonb_set(v_state, '{turn}', to_jsonb(v_actor_index), true);
     v_feed := v_feed || pg_catalog.jsonb_build_array(
       case v_answer when 'yes' then 'الإجابة: نعم.' when 'no' then 'الإجابة: لا.' else 'الإجابة: غير متأكد.' end
     );
