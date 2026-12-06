@@ -602,6 +602,7 @@ begin
     );
     v_used := v_used || pg_catalog.jsonb_build_object(v_intent_key, true);
     v_board := pg_catalog.jsonb_set(v_board, '{questionCount}', to_jsonb(pg_catalog.jsonb_object_length(v_used)), true);
+    v_board := pg_catalog.jsonb_set(v_board, '{lastDuplicate}', 'null'::jsonb, true);
     v_secret := pg_catalog.jsonb_set(v_secret, '{guesswho,used_intents}', v_used, true);
     update public.game_room_private_state
     set secret_state = v_secret, updated_at = v_now
@@ -701,6 +702,7 @@ begin
     end if;
 
     v_correct := (v_target_identity->>'id') = v_identity_id;
+    v_board := pg_catalog.jsonb_set(v_board, '{lastDuplicate}', 'null'::jsonb, true);
     v_board := pg_catalog.jsonb_set(
       v_board, '{lastGuess}',
       pg_catalog.jsonb_build_object('playerId', p_actor_id, 'identityId', v_identity_id, 'correct', v_correct, 'at', v_now), true
