@@ -5,6 +5,7 @@ DECLARE
   v_policy_count integer;
   v_identity_count integer;
   v_function_count integer;
+  v_engine_constraint text;
   v_function record;
 BEGIN
   SELECT c.relrowsecurity
@@ -40,6 +41,16 @@ BEGIN
 
   IF NOT has_table_privilege('service_role', 'public.guesswho_identity_catalog', 'SELECT') THEN
     RAISE EXCEPTION 'FAIL: service_role requires catalog SELECT';
+  END IF;
+
+  SELECT pg_catalog.pg_get_constraintdef(con.oid)
+  INTO v_engine_constraint
+  FROM pg_catalog.pg_constraint con
+  WHERE con.conrelid = 'public.game_rooms'::regclass
+    AND con.conname = 'game_rooms_engine_version_check';
+
+  IF v_engine_constraint IS NULL OR v_engine_constraint NOT ILIKE '%4%' THEN
+    RAISE EXCEPTION 'FAIL: game_rooms_engine_version_check must allow engine version 4';
   END IF;
 
   IF has_table_privilege('anon', 'public.game_room_private_state', 'SELECT')
