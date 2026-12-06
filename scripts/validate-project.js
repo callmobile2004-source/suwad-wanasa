@@ -240,4 +240,31 @@ else pass("Local and server-authoritative chess entry points, migration, and off
 if(!learning.includes('chess:{name:"الشطرنج"')||!learning.includes('if(/الشطرنج/.test(s))return"chess"'))fail("Illustrated voice chess tutorial is missing");
 if(!online.includes('room.game_key==="chess"?"":renderTableFlipPanel')||!online.includes('!["wheel","chess"].includes(room.game_key)'))fail("Chess room must not expose unsupported table-flip, custom-rule or timer controls");
 else pass("Chess tutorial and isolated room controls");
+
+const guessWhoMigrationPath=path.join(root,"supabase/migrations/20261206080000_authoritative_guesswho_engine_v1.sql");
+const guessWhoEdgePath=path.join(root,"supabase/functions/guesswho-engine/index.ts");
+const guessWhoIntentPath=path.join(root,"supabase/functions/guesswho-engine/intent.ts");
+const guessWhoIntentTestPath=path.join(root,"supabase/functions/guesswho-engine/intent_test.ts");
+const guessWhoSmokePath=path.join(root,"scripts/test-guesswho-engine.sql");
+const guessWhoConfigPath=path.join(root,"supabase/config.toml");
+if(![guessWhoMigrationPath,guessWhoEdgePath,guessWhoIntentPath,guessWhoIntentTestPath,guessWhoSmokePath,guessWhoConfigPath].every(fs.existsSync)) {
+ fail("Missing one or more authoritative Guess Who engine files");
+} else {
+ const whoSql=fs.readFileSync(guessWhoMigrationPath,"utf8");
+ const whoEdge=fs.readFileSync(guessWhoEdgePath,"utf8");
+ const whoIntent=fs.readFileSync(guessWhoIntentPath,"utf8");
+ const whoTests=fs.readFileSync(guessWhoIntentTestPath,"utf8");
+ const whoSmoke=fs.readFileSync(guessWhoSmokePath,"utf8");
+ const whoConfig=fs.readFileSync(guessWhoConfigPath,"utf8");
+ for(const token of ["guesswho_identity_catalog","guesswho_start_round","guesswho_apply_action","guesswho_get_snapshot","engine_version = 4","check (engine_version in (1,2,3,4))","used_intents","guesswho-duplicate-skip"]) {
+  if(!whoSql.includes(token)) fail("Guess Who migration missing "+token);
+ }
+ if(whoSql.toLowerCase().includes("drop table")||whoSql.toLowerCase().includes("truncate ")) fail("Guess Who migration contains destructive table operations");
+ if(!whoEdge.includes("auth.getUser(accessToken)")||!whoEdge.includes("SUPABASE_SERVICE_ROLE_KEY")||!whoEdge.includes("guesswho_apply_action")||whoEdge.includes("payload.actorId")||whoEdge.includes("payload.userId")) fail("Guess Who Edge Function must authenticate users and derive actor identity from JWT");
+ if(!whoIntent.includes("crypto.subtle.digest")||!whoIntent.includes("normalizeGuessWhoQuestion")) fail("Guess Who semantic intent hashing is incomplete");
+ for(const token of ["flight paraphrases","sea-habitat paraphrases","human-identity paraphrases","different semantic intents"]) if(!whoTests.includes(token)) fail("Guess Who semantic tests missing "+token);
+ for(const token of ["guesswho_identity_catalog","guesswho_start_round","guesswho_apply_action","guesswho_get_snapshot","service_role"]) if(!whoSmoke.includes(token)) fail("Guess Who SQL smoke test missing "+token);
+ if(!whoConfig.includes("[functions.guesswho-engine]")||!whoConfig.includes("verify_jwt = true")) fail("Guess Who Edge Function JWT verification is not configured");
+ else pass("Isolated authoritative Guess Who engine, semantic deduplication, and private identity catalog");
+}
 if(failures.length)process.exit(1);console.log("Project validation completed.");
