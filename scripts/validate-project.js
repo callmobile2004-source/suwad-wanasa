@@ -256,7 +256,7 @@ if(![guessWhoMigrationPath,guessWhoEdgePath,guessWhoIntentPath,guessWhoIntentTes
  const whoTests=fs.readFileSync(guessWhoIntentTestPath,"utf8");
  const whoSmoke=fs.readFileSync(guessWhoSmokePath,"utf8");
  const whoConfig=fs.readFileSync(guessWhoConfigPath,"utf8");
- for(const token of ["guesswho_identity_catalog","guesswho_start_round","guesswho_apply_action","guesswho_get_snapshot","engine_version = 4","used_intents","guesswho-duplicate-skip"]) {
+ for(const token of ["guesswho_identity_catalog","guesswho_start_round","guesswho_apply_action","guesswho_get_snapshot","engine_version = 4","check (engine_version in (1,2,3,4))","used_intents","guesswho-duplicate-skip"]) {
   if(!whoSql.includes(token)) fail("Guess Who migration missing "+token);
  }
  if(whoSql.toLowerCase().includes("drop table")||whoSql.toLowerCase().includes("truncate ")) fail("Guess Who migration contains destructive table operations");
