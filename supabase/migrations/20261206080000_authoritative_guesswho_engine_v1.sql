@@ -256,6 +256,7 @@ declare
   v_assigned_users uuid[] := '{}'::uuid[];
   v_assigned_ids text[] := '{}'::text[];
   v_category text;
+  v_host_index integer;
   v_round integer;
   v_round_id uuid := pg_catalog.gen_random_uuid();
   v_scores jsonb;
@@ -306,6 +307,10 @@ begin
   end if;
   if not (p_actor_id = any(v_players)) then
     raise exception 'المضيف ليس عضواً في الغرفة.' using errcode='42501';
+  end if;
+  v_host_index := pg_catalog.array_position(v_players, v_room.host_id) - 1;
+  if v_host_index is null or v_host_index < 0 then
+    raise exception 'مقعد المضيف غير صالح.' using errcode='42501';
   end if;
 
   select pg_catalog.count(*)::integer into v_assignment_count
@@ -387,7 +392,7 @@ begin
     'roundId', v_round_id,
     'category', p_category,
     'stage', 'asking',
-    'turnUserId', v_players[1],
+    'turnUserId', v_room.host_id,
     'pendingQuestion', null,
     'questionHistory', '[]'::jsonb,
     'questionCount', 0,
@@ -413,7 +418,7 @@ begin
   v_state := pg_catalog.jsonb_build_object(
     'phase', 'playing',
     'round', v_round,
-    'turn', 0,
+    'turn', v_host_index,
     'scores', v_scores,
     'feed', v_feed,
     'board', v_board
@@ -590,6 +595,7 @@ begin
       'askedAt', v_now
     );
     v_used := v_used || pg_catalog.jsonb_build_object(v_intent_key, true);
+    v_board := pg_catalog.jsonb_set(v_board, '{questionCount}', to_jsonb(pg_catalog.jsonb_object_length(v_used)), true);
     v_secret := pg_catalog.jsonb_set(v_secret, '{guesswho,used_intents}', v_used, true);
     update public.game_room_private_state
     set secret_state = v_secret, updated_at = v_now
