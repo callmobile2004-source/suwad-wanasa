@@ -2,6 +2,11 @@
 -- Additive migration: keeps the shared V3 engine and all other games untouched.
 begin;
 
+-- Extend the existing room-engine marker without changing V1-V3 behaviour.
+alter table public.game_rooms drop constraint if exists game_rooms_engine_version_check;
+alter table public.game_rooms
+  add constraint game_rooms_engine_version_check check (engine_version in (1,2,3,4));
+
 create table if not exists public.guesswho_identity_catalog (
   identity_id text primary key,
   category text not null,
@@ -273,8 +278,9 @@ begin
 
   if p_room_id is null or p_actor_id is null or p_expected_updated_at is null
      or p_category is null or pg_catalog.char_length(pg_catalog.btrim(p_category)) not between 2 and 48
-     or pg_catalog.jsonb_typeof(coalesce(p_assignments, 'null'::jsonb)) is distinct from 'array'
-     or pg_catalog.jsonb_array_length(p_assignments) <> 2 then
+     or case when pg_catalog.jsonb_typeof(p_assignments) = 'array'
+             then pg_catalog.jsonb_array_length(p_assignments) <> 2
+             else true end then
     raise exception 'بيانات بدء الجولة غير صالحة.' using errcode='22023';
   end if;
 
@@ -630,7 +636,7 @@ begin
       raise exception 'لا توجد إجابة مطلوبة منك حالياً.' using errcode='42501';
     end if;
     v_answer := p_payload->>'answer';
-    if v_answer not in ('yes', 'no', 'unknown') then
+    if v_answer is null or v_answer not in ('yes', 'no', 'unknown') then
       raise exception 'اختر نعم أو لا أو غير متأكد.' using errcode='22023';
     end if;
 
