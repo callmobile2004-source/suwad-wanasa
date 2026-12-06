@@ -259,8 +259,8 @@ if(![guessWhoMigrationPath,guessWhoEdgePath,guessWhoIntentPath,guessWhoIntentTes
  for(const token of ["guesswho_identity_catalog","guesswho_start_round","guesswho_apply_action","guesswho_get_snapshot","engine_version = 4","used_intents","guesswho-duplicate-skip"]) {
   if(!whoSql.includes(token)) fail("Guess Who migration missing "+token);
  }
- if(/\\bdrop\\s+table\\b|\\btruncate\\b/i.test(whoSql)) fail("Guess Who migration contains destructive table operations");
- if(!whoEdge.includes("auth.getUser(accessToken)")||!whoEdge.includes("SUPABASE_SERVICE_ROLE_KEY")||!whoEdge.includes("guesswho_apply_action")||/payload\\.(actorId|userId)/.test(whoEdge)) fail("Guess Who Edge Function must authenticate users and derive actor identity from JWT");
+ if(whoSql.toLowerCase().includes("drop table")||whoSql.toLowerCase().includes("truncate ")) fail("Guess Who migration contains destructive table operations");
+ if(!whoEdge.includes("auth.getUser(accessToken)")||!whoEdge.includes("SUPABASE_SERVICE_ROLE_KEY")||!whoEdge.includes("guesswho_apply_action")||whoEdge.includes("payload.actorId")||whoEdge.includes("payload.userId")) fail("Guess Who Edge Function must authenticate users and derive actor identity from JWT");
  if(!whoIntent.includes("crypto.subtle.digest")||!whoIntent.includes("normalizeGuessWhoQuestion")) fail("Guess Who semantic intent hashing is incomplete");
  for(const token of ["flight paraphrases","sea-habitat paraphrases","human-identity paraphrases","different semantic intents"]) if(!whoTests.includes(token)) fail("Guess Who semantic tests missing "+token);
  for(const token of ["guesswho_identity_catalog","guesswho_start_round","guesswho_apply_action","guesswho_get_snapshot","service_role"]) if(!whoSmoke.includes(token)) fail("Guess Who SQL smoke test missing "+token);
