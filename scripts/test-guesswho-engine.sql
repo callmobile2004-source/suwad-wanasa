@@ -4,6 +4,7 @@ DECLARE
   v_rls boolean;
   v_policy_count integer;
   v_identity_count integer;
+  v_function_count integer;
   v_function record;
 BEGIN
   SELECT c.relrowsecurity
@@ -46,6 +47,25 @@ BEGIN
      OR has_table_privilege('anon', 'public.game_room_player_private_state', 'SELECT')
      OR has_table_privilege('authenticated', 'public.game_room_player_private_state', 'SELECT') THEN
     RAISE EXCEPTION 'FAIL: client roles must not read private room state tables';
+  END IF;
+
+  SELECT count(*) INTO v_function_count
+  FROM pg_catalog.pg_proc p
+  JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public'
+    AND (
+      (p.proname = 'guesswho_start_round'
+       AND pg_catalog.pg_get_function_identity_arguments(p.oid) = 'p_room_id uuid, p_actor_id uuid, p_expected_updated_at timestamp with time zone, p_category text, p_assignments jsonb')
+      OR
+      (p.proname = 'guesswho_apply_action'
+       AND pg_catalog.pg_get_function_identity_arguments(p.oid) = 'p_room_id uuid, p_actor_id uuid, p_action text, p_payload jsonb, p_expected_updated_at timestamp with time zone')
+      OR
+      (p.proname = 'guesswho_get_snapshot'
+       AND pg_catalog.pg_get_function_identity_arguments(p.oid) = 'p_room_id uuid, p_actor_id uuid')
+    );
+
+  IF v_function_count <> 3 THEN
+    RAISE EXCEPTION 'FAIL: expected all 3 Guess Who engine functions; found %', v_function_count;
   END IF;
 
   FOR v_function IN
