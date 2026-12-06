@@ -22,8 +22,10 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check authenticated room engine and Oras assistant
-        run: deno check supabase/functions/room-engine/index.ts supabase/functions/wanasa-ai/index.ts supabase/functions/wanasa-tts/index.ts
+      - name: Type-check authenticated room engines and Oras services
+        run: deno check supabase/functions/room-engine/index.ts supabase/functions/guesswho-engine/index.ts supabase/functions/wanasa-ai/index.ts supabase/functions/wanasa-tts/index.ts
+      - name: Test Guess Who Arabic semantic duplicate detection
+        run: deno test supabase/functions/guesswho-engine/intent_test.ts
       - name: Test local double-six domino rules and side selection
         run: node scripts/test-domino-practice.js
       - name: Test local UNO deck and missed-call rule parity
