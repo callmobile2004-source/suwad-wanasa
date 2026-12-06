@@ -50,38 +50,26 @@ BEGIN
   END IF;
 
   SELECT count(*) INTO v_function_count
-  FROM pg_catalog.pg_proc p
-  JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
-  WHERE n.nspname = 'public'
-    AND (
-      (p.proname = 'guesswho_start_round'
-       AND pg_catalog.pg_get_function_identity_arguments(p.oid) = 'p_room_id uuid, p_actor_id uuid, p_expected_updated_at timestamp with time zone, p_category text, p_assignments jsonb')
-      OR
-      (p.proname = 'guesswho_apply_action'
-       AND pg_catalog.pg_get_function_identity_arguments(p.oid) = 'p_room_id uuid, p_actor_id uuid, p_action text, p_payload jsonb, p_expected_updated_at timestamp with time zone')
-      OR
-      (p.proname = 'guesswho_get_snapshot'
-       AND pg_catalog.pg_get_function_identity_arguments(p.oid) = 'p_room_id uuid, p_actor_id uuid')
-    );
+  FROM (
+    VALUES
+      (pg_catalog.to_regprocedure('public.guesswho_start_round(uuid,uuid,timestamptz,text,jsonb)')),
+      (pg_catalog.to_regprocedure('public.guesswho_apply_action(uuid,uuid,text,jsonb,timestamptz)')),
+      (pg_catalog.to_regprocedure('public.guesswho_get_snapshot(uuid,uuid)'))
+  ) AS required_functions(function_oid)
+  WHERE function_oid IS NOT NULL;
 
   IF v_function_count <> 3 THEN
     RAISE EXCEPTION 'FAIL: expected all 3 Guess Who engine functions; found %', v_function_count;
   END IF;
 
   FOR v_function IN
-    SELECT
-      p.oid,
-      p.proname,
-      p.prosecdef,
-      p.proconfig
+    SELECT p.oid, p.proname, p.prosecdef, p.proconfig
     FROM pg_catalog.pg_proc p
-    JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
-    WHERE n.nspname = 'public'
-      AND p.proname IN (
-        'guesswho_start_round',
-        'guesswho_apply_action',
-        'guesswho_get_snapshot'
-      )
+    WHERE p.oid IN (
+      pg_catalog.to_regprocedure('public.guesswho_start_round(uuid,uuid,timestamptz,text,jsonb)'),
+      pg_catalog.to_regprocedure('public.guesswho_apply_action(uuid,uuid,text,jsonb,timestamptz)'),
+      pg_catalog.to_regprocedure('public.guesswho_get_snapshot(uuid,uuid)')
+    )
   LOOP
     IF v_function.prosecdef IS NOT TRUE THEN
       RAISE EXCEPTION 'FAIL: % must be SECURITY DEFINER', v_function.proname;
